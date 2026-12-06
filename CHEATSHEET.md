@@ -27,12 +27,14 @@
 | `/context` | what's using the context window |
 | `/compact [focus]` / `/clear` | summarise / start fresh |
 | `/plan [task]` | plan mode |
-| `/rewind` | undo to checkpoint |
+| `/diff` | review all changes |
+| `/rewind` | undo to checkpoint (not installs/pushes) |
 | `/model`, `/effort` | model and reasoning effort |
 | `/permissions` | allow/deny rules |
 | `/skills` `/agents` `/hooks` `/mcp` `/plugin` | manage extensions |
 | `/code-review`, `/security-review` | fresh-context review of your diff |
 | `/resume`, `claude -c` | continue a session |
+| `claude --from-pr <n>` | sessions linked to a PR |
 | `/btw <q>` | side question |
 | `/doctor` | diagnose setup, oversized CLAUDE.md |
 | `/usage` | cost and limits |
@@ -68,7 +70,7 @@ isolation: worktree                       # own git worktree (optional)
 { "hooks": { "PreToolUse": [ { "matcher": "Edit|Write",
   "hooks": [ { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/protect-files.sh" } ] } ] } }
 ```
-stdin = JSON event · exit 0 = ok · **exit 2 = block** (stderr goes back to Claude).
+stdin = JSON event · exit 0 = proceed · **exit 2 = block** (stderr goes back to Claude) · other codes = non-blocking error.
 Events: `SessionStart` `UserPromptSubmit` `PreToolUse` `PostToolUse` `Stop` `SubagentStop` `Notification` `PreCompact`
 
 ## Spec-driven development
@@ -76,6 +78,11 @@ Events: `SessionStart` `UserPromptSubmit` `PreToolUse` `PostToolUse` `Stop` `Sub
 (small, ordered, each with a verify command) → implement one task at a time → review the diff **against the spec**.
 Spec Kit: `/speckit-specify` `/speckit-clarify` `/speckit-plan` `/speckit-tasks` `/speckit-analyze` `/speckit-implement`.
 
+## Reviewing Claude's diff
+Check for: unrequested changes · weakened/skipped tests · new dependencies · hard-coded values.
+`/code-review` (fresh context) → triage **Fix now / Ask why / Leave it** → "fix it, run the tests, show me the output".
+`/compact` = same feature, `/clear` = new feature.
+
 ## Habits
-Plan before multi-file changes · give it a test command and ask for the output · `/clear` between
+Explore → plan → code → verify → commit · plan before multi-file changes · give it a test command and ask for the output · `/clear` between
 tasks · interrupt early · review every diff · commit `.claude/` so the team shares it.

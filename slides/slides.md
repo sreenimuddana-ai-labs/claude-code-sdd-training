@@ -189,9 +189,11 @@ Rules in `.claude/settings.json`:
 
 ## Commands worth knowing
 
-`/init` `/memory` `/context` `/compact` `/clear` `/plan` `/rewind` `/model` `/effort`
+`/init` `/memory` `/context` `/compact` `/clear` `/plan` `/diff` `/rewind` `/model` `/effort`
 `/permissions` `/skills` `/agents` `/hooks` `/mcp` `/plugin`
-`/code-review` `/security-review` `/resume` `/btw` `/doctor` `/usage`
+`/code-review` `/security-review` `/resume` `/btw` `/doctor` `/usage` · `claude --from-pr <n>`
+
+**Context:** `/compact` to continue the same feature · `/clear` for a new one · disable unused MCP servers
 
 `@file` reference · `!cmd` run it yourself · `Esc` interrupt · `claude -p` headless
 
@@ -262,7 +264,7 @@ You are a senior Spring Boot reviewer. You did not write this code…
               "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/protect-files.sh" }] }]
 ```
 
-- JSON on stdin · **exit 2 = block**, stderr → Claude
+- JSON on stdin · exit 0 proceed · **exit 2 = block**, stderr → Claude · other = non-blocking
 - Events: `SessionStart` `UserPromptSubmit` `PreToolUse` `PostToolUse` `Stop` `SubagentStop` …
 - Ours: block `application-prod.yml` & merged Flyway migrations · format `.java` after edit · `Stop` until it compiles
 
@@ -310,7 +312,22 @@ Start with CLAUDE.md. Add the rest when the trigger actually happens.
 
 # 4. Live: our repo
 
-`/init` → CLAUDE.md → rule → plan mode → skill → subagents → hook
+`/init` → CLAUDE.md → rule → plan mode → skill → subagents → `/diff` + `/code-review` → hook
+
+---
+
+## Reviewing Claude's diff
+
+`/diff` first. Look for:
+- changes you **didn't ask for**
+- tests **weakened, skipped or deleted** to go green
+- **new dependencies** in `pom.xml`
+- **hard-coded** URLs, IDs, secrets, magic numbers
+
+Then `/code-review` (clean context) → triage: **Fix now · Ask why · Leave it**
+→ "fix it, run the tests, **show me the output**"
+
+`/rewind` undoes code & conversation, **not** installs, migrations or pushes.
 
 ---
 
@@ -387,12 +404,12 @@ spec → clarify → plan → tasks → implement T001 → review against spec
 
 ## Ten habits
 
-1. Explore → **plan** → code → verify
+1. Explore → **plan** → code → verify → **commit**; success criteria up front
 2. Give it a **check to run**; ask for the output as evidence
 3. Be specific: name the class, the example to copy, what "done" means
-4. CLAUDE.md short and true; add a line when it errs twice
+4. CLAUDE.md short and true; "save that fix to CLAUDE.md" when it errs twice
 5. Guidelines in CLAUDE.md, **guarantees in hooks**
-6. `/clear` between tasks; push exploration to subagents
+6. `/compact` same feature · `/clear` new feature · subagents for exploration · disable unused MCP
 7. **Interrupt early** (`Esc`), rewind (`Esc Esc`)
 8. Fresh-eyes review: `/code-review` or a reviewer subagent, against the spec, skip style
 9. Third repeat → skill; second repo → plugin; commit `.claude/`

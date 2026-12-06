@@ -62,6 +62,8 @@ You are a senior Spring Boot reviewer. Review only the current diff…
 
 - **Built-ins** you already use: **Explore** (read-only codebase search), **Plan** (research in
   plan mode), general-purpose.
+- **Create**: ask Claude ("create a read-only code-reviewer subagent for this repo") or write the file. Older
+  versions (≤ v2.1.197) have an interactive `/agents` → *Create new agent* wizard (scope, purpose, tools, color).
 - **Invoke**: Claude delegates based on `description`, or you ask explicitly:
   "use the code-reviewer subagent on this diff", or `@code-reviewer`.
 - **Why**: context isolation (it reads 40 files, you get 10 lines back), parallelism (3 subagents
@@ -95,7 +97,9 @@ Your command (or HTTP call, prompt, MCP tool) run by the harness at a lifecycle 
 ```
 
 - Input arrives as JSON on stdin (`tool_name`, `tool_input.file_path`, …).
-- **Exit code 2 = block** (`PreToolUse`) or "keep working" (`Stop`); stderr goes back to Claude as the reason.
+- **Exit 0** = proceed. **Exit 2** = block (`PreToolUse`) or "keep working" (`Stop`); stderr goes back to Claude as the reason. **Any other code** = a non-blocking error: shown, but the action goes ahead.
+- Configure in `/hooks` or `settings.json`; commit `.claude/settings.json` to share with the team, and reference scripts via `$CLAUDE_PROJECT_DIR`.
+- Older Claude Code versions also had a `MultiEdit` tool; if you're on one, match `Edit|MultiEdit|Write`.
 - Common events: `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop`,
   `SubagentStop`, `Notification`, `PreCompact`.
 - Spring Boot ideas: block edits to `src/main/resources/db/migration/` for merged migrations,
@@ -119,6 +123,10 @@ claude mcp list        # or /mcp inside a session
   browser (Playwright) for UI checks.
 - **Pair with a skill**: MCP gives the *ability*, a skill gives the *know-how* ("our Jira
   fields mean…").
+- Transports: **HTTP** (remote service) or **stdio** (a local process). Manage with `/mcp`.
+- **Context cost**: tool definitions take context. Claude Code defers full schemas and uses *tool
+  search* when there are many tools, but it still adds up. Disable servers you don't use, and prefer
+  a CLI Claude already knows (`gh`, `aws`, `kubectl`) or a skill when that does the job.
 - Only connect servers you trust; check your company's approved list.
 
 ## Plugins

@@ -20,7 +20,7 @@ improve it") or move it aside for the demo (`git mv CLAUDE.md CLAUDE.md.bak`).
 ---
 
 <a id="part-a"></a>
-## Part A: Claude Code on our repo (16 min)
+## Part A: Claude Code on our repo (16 min; A7 and A9 are optional if you're short on time)
 
 ### A1. Start, and show what's in context (1 min)
 
@@ -117,7 +117,11 @@ $ mkdir -p .claude/agents && cp KIT/examples/.claude/agents/*.md .claude/agents/
 ```
 Show `code-reviewer.md`: `tools` (no Edit/Write: least privilege), `model`, the system prompt.
 
-Run two in parallel to make the isolation visible:
+First note the current usage:
+```
+> /context
+```
+Then run two in parallel to make the isolation visible:
 ```
 > In parallel: use the codebase-explainer subagent to explain how <an existing feature> flows
   end to end, and the code-reviewer subagent to review the current diff.
@@ -129,7 +133,28 @@ Run two in parallel to make the isolation visible:
 - The reviewer never saw *why* the code was written, which makes it a better reviewer.
 - You can also `@`-mention a subagent to run it for one task.
 
-### A7. Hooks: from request to guarantee (2 min)
+### A7. Review the diff like a pro: `/diff` + `/code-review` triage (2 min)
+
+Use the change from A4 (or A5). First, look at it yourself:
+```
+> /diff
+```
+Walk the room through the red-flag checklist: **unrequested changes**, **weakened or skipped
+tests**, **new dependencies** in `pom.xml`, **hard-coded values**.
+
+Then get a clean-context review:
+```
+> /code-review low
+```
+Triage the findings live into **Fix now / Ask why / Leave it**. Pick one "Fix now":
+```
+> Fix finding <n>. Run the affected tests and show me the output.
+```
+**Point out:** the reviewer never saw your conversation, so it isn't swayed by Claude's own
+reasoning. Ask for *evidence*, not "done". And `/rewind` would undo the code, but not a
+dependency install or a migration you ran.
+
+### A8. Hooks: from request to guarantee (2 min)
 
 ```bash
 $ mkdir -p .claude/hooks && cp KIT/examples/.claude/hooks/*.sh .claude/hooks/ && chmod +x .claude/hooks/*.sh
@@ -148,13 +173,14 @@ hook won't let Claude finish while the module fails to compile.
 
 **Fallback:** if `jq` is missing, show the scripts and settings and explain; install `jq` later.
 
-### A8. Wrap Part A (30 s)
+### A9. Wrap Part A (30 s)
 
 ```bash
 $ git status --short
 ```
 "Everything we just added is in `.claude/` and `CLAUDE.md`: commit it, review it in a PR, and the
-whole team gets the same setup. When a second repo wants it, that's a plugin."
+whole team gets the same setup. When a second repo wants it, that's a plugin." That's the
+**explore → plan → code → verify → commit** workflow end to end.
 
 ---
 

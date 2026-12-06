@@ -50,7 +50,7 @@ See [`examples/CLAUDE.md`](../examples/CLAUDE.md).
 |---|---|---|
 | **Manual** (default) | Read-only actions | Unfamiliar repo, sensitive work |
 | **Accept edits** | Edit files + common file-system commands | You're watching and reviewing diffs |
-| **Plan** | Read and explore only; proposes a plan | Before any non-trivial change |
+| **Plan** | Read and explore only; asks clarifying questions, proposes a plan | Before any non-trivial change |
 | **Auto** | Most actions; a classifier blocks risky ones | Longer tasks you trust, with a check to run |
 
 Plus **permission rules** in `.claude/settings.json` (team) / `.claude/settings.local.json` (you):
@@ -73,8 +73,17 @@ cousin of spec-driven development.
 ## Checkpoints & undo
 
 Every file edit is snapshotted. **`Esc` `Esc`** (on an empty prompt) or **`/rewind`** to roll
-back code, conversation, or both. Checkpoints are *not* git: they don't cover remote side
-effects (DB changes, deployments, pushes). Commit early anyway.
+back code, conversation, or both. Checkpoints are *not* git: they don't undo shell side effects
+(a dependency install, a migration you ran against a DB, a deployment, a push). Commit early anyway.
+
+## Context hygiene
+
+| Situation | Do |
+|---|---|
+| Long session, **same** feature | `/compact focus on the order search API` |
+| Starting a **different** feature | `/clear` |
+| "Why is it slow / forgetting things?" | `/context` to see what's heavy |
+| MCP servers you're not using | Disable them in `/mcp` |
 
 ## Commands worth knowing
 
@@ -86,11 +95,13 @@ effects (DB changes, deployments, pushes). Commit early anyway.
 | `/compact [focus]` · `/clear` | Summarise the conversation · start fresh |
 | `/model` · `/effort` | Switch model · reasoning effort |
 | `/plan [task]` | Enter plan mode |
+| `/diff` | Review all changes in the working tree, including Claude's edits |
 | `/rewind` (Esc Esc) | Undo to a checkpoint |
 | `/permissions` | Allow/deny rules |
 | `/skills` · `/agents` · `/hooks` · `/mcp` · `/plugin` | Inspect / manage extensions |
 | `/code-review` · `/security-review` | Review the current diff in a fresh context |
 | `/resume` · `claude -c` | Resume a past session |
+| `claude --from-pr <n>` | Find the sessions linked to a pull request |
 | `/btw <question>` | Side question without polluting the conversation |
 | `/doctor` | Diagnose setup, including oversized CLAUDE.md |
 | `/usage` | Session cost and plan usage |

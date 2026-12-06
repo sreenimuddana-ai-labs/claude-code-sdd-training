@@ -18,12 +18,12 @@ subagents vs hooks vs MCP.
 | 0:03 | 7 | **Why Claude Code & how it works** — agentic loop, model + tools + harness, context window, compaction | Talk + diagram | [content/01](content/01-why-and-how-it-works.md), slides 4–9 |
 | 0:10 | 7 | **Core concepts & features** — CLAUDE.md hierarchy, rules, permission modes, plan mode, checkpoints, key commands | Talk | [content/02](content/02-core-concepts.md), slides 10–16 |
 | 0:17 | 7 | **Extending Claude Code** — skills, subagents, hooks, MCP, plugins + the decision guide | Talk | [content/03](content/03-extending-claude-code.md), slides 17–24 |
-| 0:24 | 16 | **Live demo 1: our repo** — `/init` → CLAUDE.md, a rule, plan mode, create a skill, run a subagent, add a hook | Live | [DEMO-RUNBOOK Part A](DEMO-RUNBOOK.md#part-a), slide 25 |
-| 0:40 | 5 | **Spec-driven development** — what, why, the 4 artifacts, where humans review | Talk | [content/05](content/05-spec-driven-development.md), slides 26–30 |
-| 0:45 | 10 | **Live demo 2: SDD on the same repo** — spec → plan → tasks → implement one task → review against spec | Live | [DEMO-RUNBOOK Part B](DEMO-RUNBOOK.md#part-b), slide 31 |
-| 0:55 | 5 | **Best practices recap + Q&A** | Talk | [content/04](content/04-best-practices.md), slides 32–35 |
+| 0:24 | 16 | **Live demo 1: our repo** — `/init` → CLAUDE.md, a rule, plan mode, create a skill, run a subagent, review the diff, add a hook | Live | [DEMO-RUNBOOK Part A](DEMO-RUNBOOK.md#part-a), slides 25–26 |
+| 0:40 | 5 | **Spec-driven development** — what, why, the 4 artifacts, where humans review | Talk | [content/05](content/05-spec-driven-development.md), slides 27–31 |
+| 0:45 | 10 | **Live demo 2: SDD on the same repo** — spec → plan → tasks → implement one task → review against spec | Live | [DEMO-RUNBOOK Part B](DEMO-RUNBOOK.md#part-b), slide 32 |
+| 0:55 | 5 | **Best practices recap + Q&A** | Talk | [content/04](content/04-best-practices.md), slides 33–36 |
 
-**If you run long:** skip the hook demo (A6) and show `examples/.claude/settings.json` instead;
+**If you run long:** skip the review triage (A7) or the hook demo (A8) and show `examples/.claude/settings.json` instead;
 in Part B, show the pre-written `examples/specs/001-order-search/` and only run `/speckit-tasks` or
 the implement step live.
 
