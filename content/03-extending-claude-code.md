@@ -1,0 +1,156 @@
+# 3. Extending Claude Code (7 min)
+
+Six extension points, each plugging into a different part of the loop from section 1.
+
+| Feature | Lives in | Loads / runs | Context cost | One-line purpose |
+|---|---|---|---|---|
+| **CLAUDE.md / rules** | `CLAUDE.md`, `.claude/rules/` | Every session (rules: when matching files are touched) | Every request | What Claude should *always know* |
+| **Skill** | `.claude/skills/<name>/SKILL.md` | Description always; body when invoked (`/name`) or when Claude decides it's relevant | Low until used | Reusable *know-how* and *workflows* |
+| **Subagent** | `.claude/agents/<name>.md` | When spawned, in its **own** context window | Isolated; only the summary comes back | A *specialist worker* that keeps noise out of your session |
+| **Hook** | `hooks` in `.claude/settings.json` | On lifecycle events (`PreToolUse`, `PostToolUse`, `Stop`, `SessionStart`…) | Zero unless it returns output | *Guaranteed* automation and guardrails |
+| **MCP server** | `.mcp.json` / `claude mcp add` | Tool names at start, schemas on demand | Low until used | Connect *external systems* (Jira, DB, Confluence, browser) |
+| **Plugin** | Installed via `/plugin` from a marketplace | Wherever enabled | Sum of what it bundles | *Package & share* skills + agents + hooks + MCP across repos |
+
+Bonus: **output styles** change *how* Claude responds (tone, length, role) for a whole session.
+
+## Skills
+
+A folder with a `SKILL.md` (YAML frontmatter + instructions), plus optional supporting files
+(templates, scripts, reference docs).
+
+```markdown
+---
+name: add-rest-endpoint
+description: Add a new REST endpoint to a Spring Boot service following team conventions
+  (controller → service → repository, DTO + mapper, validation, tests). Use when asked to
+  add or change an API endpoint.
+argument-hint: "[HTTP method] [path] [short description]"
+---
+1. Read the closest existing controller in the same module and copy its style…
+2. …
+Templates: see [templates/ControllerTest.java](templates/ControllerTest.java)
+```
+
+- **Two kinds**: *reference* skills (knowledge, e.g. "our error-handling standard") and
+  *action* skills (workflows, e.g. `/add-rest-endpoint`, `/release`).
+- **Who invokes**: by default both you (`/add-rest-endpoint GET /orders/{id}…`) and Claude
+  (matching the description). `disable-model-invocation: true` = only you (use for anything
+  with side effects). `user-invocable: false` = only Claude (background knowledge).
+- **Useful fields**: `allowed-tools` (pre-approve, e.g. `Bash(./mvnw test *)`), `context: fork`
+  (run the skill in a subagent), `paths` (only activate for matching files), `model`, `effort`.
+- **Arguments**: `$ARGUMENTS`, `$0`, `$1`… Inject live data with `` !`git diff --stat` ``.
+- **Where**: `~/.claude/skills/` (you, all repos) · `.claude/skills/` (team, commit it) · plugin.
+- Older `.claude/commands/*.md` files still work; prefer skills for new work.
+- `/skills` lists what's available. The description is *everything* for auto-invocation: put
+  the "use when…" first.
+
+## Subagents
+
+A Markdown file with frontmatter defining a specialist with its own system prompt, tools,
+model and context window.
+
+```markdown
+---
+name: code-reviewer
+description: Reviews a diff for correctness, Spring pitfalls and missing tests. Use
+  proactively after a feature is implemented.
+tools: Read, Grep, Glob, Bash
+model: sonnet
+---
+You are a senior Spring Boot reviewer. Review only the current diff…
+```
+
+- **Built-ins** you already use: **Explore** (read-only codebase search), **Plan** (research in
+  plan mode), general-purpose.
+- **Invoke**: Claude delegates based on `description`, or you ask explicitly:
+  "use the code-reviewer subagent on this diff", or `@code-reviewer`.
+- **Why**: context isolation (it reads 40 files, you get 10 lines back), parallelism (3 subagents
+  at once), least privilege (`tools: Read, Grep`), cheaper model (`model: haiku`) for grunt work.
+- **Options**: `skills` (preload skills), `isolation: worktree` (own git worktree), `memory`
+  (persistent notes), `permissionMode`, `maxTurns`, `hooks`.
+- **Cost**: each subagent re-reads what it needs, so it costs tokens. Use for genuinely separable work.
+- For bigger fan-outs, Claude Code can also run **dynamic workflows** (a script that orchestrates
+  many subagents) and **agent teams**. Mention, don't demo.
+
+## Hooks
+
+Your command (or HTTP call, prompt, MCP tool) run by the harness at a lifecycle event.
+**Deterministic**: they fire whether or not the model "remembers".
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      { "matcher": "Edit|Write",
+        "hooks": [{ "type": "command",
+                    "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/protect-files.sh" }] }
+    ],
+    "PostToolUse": [
+      { "matcher": "Edit|Write",
+        "hooks": [{ "type": "command",
+                    "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/format-java.sh" }] }
+    ]
+  }
+}
+```
+
+- Input arrives as JSON on stdin (`tool_name`, `tool_input.file_path`, …).
+- **Exit code 2 = block** (`PreToolUse`) or "keep working" (`Stop`); stderr goes back to Claude as the reason.
+- Common events: `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop`,
+  `SubagentStop`, `Notification`, `PreCompact`.
+- Spring Boot ideas: block edits to `src/main/resources/db/migration/` for merged migrations,
+  block `application-prod.yml`, run Spotless / google-java-format after edits, `Stop` hook that
+  runs `./mvnw -q compile` so Claude can't finish with a broken build, desktop notification when
+  Claude needs input.
+- `/hooks` shows what's active. Hooks run with *your* permissions; review them like code.
+
+## MCP (Model Context Protocol)
+
+Open protocol for giving Claude extra tools backed by external systems.
+
+```bash
+claude mcp add --transport http <name> <https-url>              # remote server (e.g. your Jira/Confluence connector)
+claude mcp add --transport stdio <name> -- <command> [args...]  # local server process
+claude mcp list        # or /mcp inside a session
+```
+
+- Scopes: local (you), project (`.mcp.json`, committed), user.
+- Ideas for us: Jira/Confluence (read the ticket → write the spec), a read-only DB, GitHub, a
+  browser (Playwright) for UI checks.
+- **Pair with a skill**: MCP gives the *ability*, a skill gives the *know-how* ("our Jira
+  fields mean…").
+- Only connect servers you trust; check your company's approved list.
+
+## Plugins
+
+A plugin bundles skills + subagents + hooks + MCP servers into one installable, versioned unit.
+`/plugin` to browse marketplaces and install. Plugin skills are namespaced:
+`/team-java:add-rest-endpoint`. **Use when the second repo wants the same setup.** A natural
+next step after this session: a `team-java` plugin in an internal marketplace repo.
+
+---
+
+## The decision guide (the slide people will photograph)
+
+| You notice… | Reach for |
+|---|---|
+| Claude gets a convention or command wrong **twice** | A line in **CLAUDE.md** |
+| The rule only matters for some files (tests, controllers, migrations) | A path-scoped **rule** in `.claude/rules/` |
+| You keep typing the same multi-step prompt | A **skill** you invoke with `/name` |
+| You paste the same reference doc / playbook into chat | A **reference skill** |
+| A side task floods your session with output you won't look at again | A **subagent** |
+| You want a second opinion that didn't see your reasoning (review, tests) | A **subagent** (or `/code-review`) |
+| It must happen **every time**, no exceptions | A **hook** (or a permission deny rule) |
+| You keep copy-pasting from Jira / DB / a browser tab | An **MCP server** (+ a skill on how to use it) |
+| Another repo needs the same setup | A **plugin** |
+
+**Rules of thumb**
+- CLAUDE.md is a *request*; a hook is a *guarantee*. If you keep adding "IMPORTANT!!" to a line, make it a hook.
+- Skill vs subagent: a skill adds knowledge **to** a context; a subagent **is** a separate context. They combine (`skills:` in an agent, `context: fork` in a skill).
+- Skill vs hook: a skill needs judgment; a hook needs none.
+- Start with CLAUDE.md, add the others when a trigger above actually happens.
+
+## Speaker notes
+
+- Spend most of the 7 minutes on the decision guide; the demo shows the syntax.
+- Ask the room for one real annoyance each and classify it live with the table.

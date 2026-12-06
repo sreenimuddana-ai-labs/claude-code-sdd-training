@@ -1,0 +1,81 @@
+# Claude Code cheat sheet (Spring Boot edition)
+
+## Which extension do I need?
+| I notice… | Use | Where |
+|---|---|---|
+| Claude gets a command/convention wrong twice | **CLAUDE.md** line | `./CLAUDE.md` (team), `CLAUDE.local.md` (me) |
+| Rule only matters for some files | **Rule** with `paths:` | `.claude/rules/*.md` |
+| I keep typing the same multi-step prompt | **Skill** (`/name`) | `.claude/skills/<name>/SKILL.md` |
+| I keep pasting the same reference doc | **Reference skill** | same |
+| Side task floods my context / want a fresh-eyes review | **Subagent** | `.claude/agents/<name>.md` |
+| Must happen every time, no exceptions | **Hook** or **deny rule** | `.claude/settings.json` |
+| I keep copying from Jira/DB/browser | **MCP server** (+ skill) | `claude mcp add …` / `.mcp.json` |
+| Second repo wants the same setup | **Plugin** | `/plugin` |
+
+*CLAUDE.md is a request. A hook is a guarantee.*
+
+## Keys
+`Shift+Tab` cycle permission modes (manual → accept edits → plan → auto) · `Esc` interrupt ·
+`Esc Esc` rewind · `@file` reference a file or subagent · `!cmd` run a shell command yourself ·
+`Ctrl+R` history search
+
+## Commands
+| | |
+|---|---|
+| `/init` | draft CLAUDE.md |
+| `/memory` | edit memory files |
+| `/context` | what's using the context window |
+| `/compact [focus]` / `/clear` | summarise / start fresh |
+| `/plan [task]` | plan mode |
+| `/rewind` | undo to checkpoint |
+| `/model`, `/effort` | model and reasoning effort |
+| `/permissions` | allow/deny rules |
+| `/skills` `/agents` `/hooks` `/mcp` `/plugin` | manage extensions |
+| `/code-review`, `/security-review` | fresh-context review of your diff |
+| `/resume`, `claude -c` | continue a session |
+| `/btw <q>` | side question |
+| `/doctor` | diagnose setup, oversized CLAUDE.md |
+| `/usage` | cost and limits |
+| `claude -p "…"` | headless / scripts / CI |
+
+## Skill frontmatter you'll actually use
+```yaml
+---
+name: add-rest-endpoint
+description: <what + "Use when…">          # Claude matches on this
+argument-hint: "[METHOD] [path]"
+disable-model-invocation: true            # only I can run it (side effects)
+allowed-tools: Bash(./mvnw -q test *)     # pre-approved while active
+context: fork                             # run it in a subagent
+---
+Body uses $ARGUMENTS, $0, $1 and !`shell command` for live data.
+```
+
+## Subagent frontmatter
+```yaml
+---
+name: code-reviewer
+description: <when to delegate>
+tools: Read, Grep, Glob, Bash             # least privilege
+model: sonnet | haiku | opus | inherit
+skills: [add-rest-endpoint]               # preload skills (optional)
+isolation: worktree                       # own git worktree (optional)
+---
+```
+
+## Hook skeleton
+```json
+{ "hooks": { "PreToolUse": [ { "matcher": "Edit|Write",
+  "hooks": [ { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/protect-files.sh" } ] } ] } }
+```
+stdin = JSON event · exit 0 = ok · **exit 2 = block** (stderr goes back to Claude).
+Events: `SessionStart` `UserPromptSubmit` `PreToolUse` `PostToolUse` `Stop` `SubagentStop` `Notification` `PreCompact`
+
+## Spec-driven development
+`spec.md` (what/why, testable FRs) → **review** → `plan.md` (how) → **review** → `tasks.md`
+(small, ordered, each with a verify command) → implement one task at a time → review the diff **against the spec**.
+Spec Kit: `/speckit-specify` `/speckit-clarify` `/speckit-plan` `/speckit-tasks` `/speckit-analyze` `/speckit-implement`.
+
+## Habits
+Plan before multi-file changes · give it a test command and ask for the output · `/clear` between
+tasks · interrupt early · review every diff · commit `.claude/` so the team shares it.

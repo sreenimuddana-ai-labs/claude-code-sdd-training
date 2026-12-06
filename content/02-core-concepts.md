@@ -1,0 +1,103 @@
+# 2. Core concepts & features (7 min)
+
+## Memory: CLAUDE.md and friends
+
+CLAUDE.md files are plain Markdown that Claude Code loads into **every** session. They are
+*additive*: all levels are concatenated, root first, so the file closest to where you launched
+Claude is read last.
+
+| File | Scope | Commit it? | Put in it |
+|---|---|---|---|
+| `~/.claude/CLAUDE.md` | You, all projects | n/a | Personal preferences ("explain diffs briefly") |
+| `./CLAUDE.md` (or `./.claude/CLAUDE.md`) | Team, this repo | **Yes** | Build/test commands, architecture, conventions, gotchas |
+| `./CLAUDE.local.md` | You, this repo | No (gitignore) | Your local DB URL, sandbox profile |
+| `<module>/CLAUDE.md` | A sub-folder | Yes | Module-specific notes; loads when Claude works there |
+| `.claude/rules/*.md` | Team, optionally path-scoped | Yes | Rules that only matter for some files (see below) |
+
+- Create one with **`/init`**: Claude scans the repo and drafts it. Then *edit it down*.
+- Edit with **`/memory`**, or just tell Claude "add to CLAUDE.md that we use `./mvnw`, not `mvn`".
+- Import other files with `@path/to/file.md` (e.g. `@docs/architecture.md`).
+- Keep it **under ~200 lines**. Every line costs context on every request.
+- **Auto memory**: Claude can also keep its own notes across sessions (toggle in `/memory`).
+
+### Path-scoped rules (`.claude/rules/`)
+
+```markdown
+---
+paths:
+  - "src/main/java/**/controller/**/*.java"
+---
+# REST controller rules
+- Controllers are thin: validate, delegate to a service, map to a DTO.
+- Return `ResponseEntity<…>`; errors go through `@RestControllerAdvice`.
+```
+
+Loads only when Claude reads or edits a matching file. Great for "test rules", "Flyway
+migration rules", "controller rules", without bloating CLAUDE.md.
+
+### What a good Spring Boot CLAUDE.md has
+
+1. **Commands** that are hard to guess: `./mvnw -q test -Dtest=OrderServiceTest`, how to run one module, which profile for local.
+2. **Architecture in 5 lines**: modules/packages, layering (controller → service → repository), where DTOs/mappers live.
+3. **Conventions** that differ from defaults: constructor injection, MapStruct, `Optional` returns, test naming.
+4. **Gotchas**: "Testcontainers needs Docker running", "never edit `generated/`", "Flyway migrations are immutable once merged".
+
+See [`examples/CLAUDE.md`](../examples/CLAUDE.md).
+
+## Permission modes (Shift+Tab cycles them)
+
+| Mode | What Claude can do without asking | When to use |
+|---|---|---|
+| **Manual** (default) | Read-only actions | Unfamiliar repo, sensitive work |
+| **Accept edits** | Edit files + common file-system commands | You're watching and reviewing diffs |
+| **Plan** | Read and explore only; proposes a plan | Before any non-trivial change |
+| **Auto** | Most actions; a classifier blocks risky ones | Longer tasks you trust, with a check to run |
+
+Plus **permission rules** in `.claude/settings.json` (team) / `.claude/settings.local.json` (you):
+
+```json
+{ "permissions": {
+    "allow": ["Bash(./mvnw test *)", "Bash(./mvnw -q test *)", "Bash(git status)", "Bash(git diff *)"],
+    "deny":  ["Read(./.env)", "Read(**/application-prod.yml)", "Bash(git push *)"] } }
+```
+
+Manage interactively with `/permissions`.
+
+## Plan mode
+
+`Shift+Tab` until "plan mode", or `/plan add paging to the orders API`. Claude explores
+(often via the built-in **Plan** subagent), then shows a plan you can edit before it touches
+anything. Use it for anything that spans more than a couple of files. It's a lightweight
+cousin of spec-driven development.
+
+## Checkpoints & undo
+
+Every file edit is snapshotted. **`Esc` `Esc`** (on an empty prompt) or **`/rewind`** to roll
+back code, conversation, or both. Checkpoints are *not* git: they don't cover remote side
+effects (DB changes, deployments, pushes). Commit early anyway.
+
+## Commands worth knowing
+
+| Command | What it does |
+|---|---|
+| `/init` | Draft a CLAUDE.md for this repo |
+| `/memory` | Edit CLAUDE.md files, toggle auto memory |
+| `/context` | Show what's using the context window |
+| `/compact [focus]` · `/clear` | Summarise the conversation · start fresh |
+| `/model` · `/effort` | Switch model · reasoning effort |
+| `/plan [task]` | Enter plan mode |
+| `/rewind` (Esc Esc) | Undo to a checkpoint |
+| `/permissions` | Allow/deny rules |
+| `/skills` · `/agents` · `/hooks` · `/mcp` · `/plugin` | Inspect / manage extensions |
+| `/code-review` · `/security-review` | Review the current diff in a fresh context |
+| `/resume` · `claude -c` | Resume a past session |
+| `/btw <question>` | Side question without polluting the conversation |
+| `/doctor` | Diagnose setup, including oversized CLAUDE.md |
+| `/usage` | Session cost and plan usage |
+| `!<cmd>` | Run a shell command yourself, output goes into context |
+| `@path` | Reference a file in your prompt |
+
+## Speaker notes
+
+- Ask: "Whose CLAUDE.md is longer than 200 lines?" Then: "Which lines would you notice if they vanished?" Delete the rest.
+- Key line: **CLAUDE.md is for what Claude can't guess from the code.** Don't document what `pom.xml` already says.
