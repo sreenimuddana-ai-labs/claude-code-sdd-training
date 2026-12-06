@@ -17,7 +17,7 @@ skim `/release-notes` the day before the session.
 | [`content/`](content/) | Speaker notes for each section | Read before presenting; source for the slides |
 | [`slides/slides.md`](slides/slides.md) | Slide deck in Marp Markdown | Present as-is, or export to PPTX/PDF |
 | [`DEMO-RUNBOOK.md`](DEMO-RUNBOOK.md) | Step-by-step live demo with exact prompts | Follow live on your work repo |
-| [`examples/`](examples/) | Ready-to-copy CLAUDE.md, rules, skills, subagents, hooks, spec | Drop into the demo repo (or show as "finished" versions) |
+| [`examples/`](examples/) | Ready-to-copy CLAUDE.md, rules, skills, subagents, hooks, spec, and a `team-java` plugin skeleton | Drop into the demo repo (or show as "finished" versions) |
 | [`PREPARE-WITH-CLAUDE.md`](PREPARE-WITH-CLAUDE.md) | A prompt for Claude Code on your work laptop | Tailor every example to your real repo in ~10 minutes |
 | [`CHEATSHEET.md`](CHEATSHEET.md) | One-page handout | Share with attendees after the session |
 | [`scripts/install-examples.sh`](scripts/install-examples.sh) | Copies `examples/` into a target repo | Fast reset before / during the demo |

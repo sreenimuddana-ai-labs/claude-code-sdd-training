@@ -1,0 +1,6 @@
+{
+  "name": "team-java",
+  "version": "0.1.0",
+  "description": "Shared Claude Code setup for our Spring Boot services: endpoint and spec skills, reviewer/test-writer subagents, protection and formatting hooks",
+  "author": { "name": "<your team>" }
+}

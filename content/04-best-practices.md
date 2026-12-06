@@ -5,7 +5,8 @@
 1. **Explore → plan → code → verify → commit.** Ask Claude to read the relevant code first ("don't
    change anything yet"), then plan (plan mode or a spec), then code, then run the checks, then
    commit with a clear message. Reviewing a plan is far cheaper than reviewing a wrong diff.
-   State the **success criteria** up front: which tests pass, what the endpoint returns.
+   State the **success criteria** up front: which tests pass, what the endpoint returns. Give it
+   **tools** to check its own work (a test suite you trust, a browser/Playwright MCP for UI).
 2. **Give Claude a check it can run.** `./mvnw -q test -Dtest=…`, a compile, a curl against the
    running app. Put the exact command in CLAUDE.md. Ask for *evidence* (the command and its
    output), not "all tests pass".

@@ -128,7 +128,7 @@ Java analogy: model = business logic · harness = Spring container (DI of contex
 | `./CLAUDE.local.md` | me, this repo | ❌ |
 | `<module>/CLAUDE.md` | loads when working there | ✅ |
 
-- `/init` drafts it · `/memory` edits it · `@docs/x.md` imports
+- `/init` drafts it · `/memory` edits it · `@docs/x.md` imports · `@AGENTS.md` if you already have one
 - **< 200 lines. Only what Claude can't infer from the code.**
 
 ---
@@ -179,9 +179,23 @@ Rules in `.claude/settings.json`:
 
 ---
 
+## Steering a session
+
+| Situation | Do |
+|---|---|
+| Heading the wrong way | `Esc` → redirect |
+| Same mistake again | `Esc` → `/memory` / "save that to CLAUDE.md" |
+| Back to an earlier point | `Esc Esc` / `/rewind` |
+| Long but still relevant | `/compact` |
+| Completely different task | `/clear` (old one stays in `/resume`) |
+| UI / error screen | paste a screenshot (`Ctrl+V`) |
+| Hard problem | `/effort high` or `ultrathink` in one prompt |
+
+---
+
 ## Plan mode & checkpoints
 
-- `/plan add paging to orders` or `Shift+Tab` → Claude explores, **you edit the plan**, then it builds
+- `/plan add paging to orders` or `Shift+Tab` → Claude explores, asks questions, **you edit the plan** (`Ctrl+G` opens it in your editor), then it builds
 - Every edit is snapshotted → **`Esc Esc`** or `/rewind` restores code and/or conversation
 - Checkpoints ≠ git: they don't undo DB writes, deploys, pushes
 
@@ -278,8 +292,11 @@ You are a senior Spring Boot reviewer. You did not write this code…
 `claude mcp add --transport http <name> <url>` · scopes: local / project (`.mcp.json`) / user
 Jira → spec · read-only DB · browser for UI checks. *Pair with a skill for the know-how.*
 
-**Plugins**: bundle skills + agents + hooks + MCP → install with `/plugin`
-Namespaced: `/team-java:add-rest-endpoint` · use when the **second repo** wants it
+**Plugins**: bundle skills + agents + hooks + MCP → `/plugin install x@marketplace` · `/plugin marketplace add org/repo`
+Namespaced: `/team-java:add-rest-endpoint` · hooks **stack** · **read before you install** (runs with your privileges)
+Package yours: `.claude-plugin/plugin.json` + `skills/` `agents/` `hooks/hooks.json` → test with `claude --plugin-dir`
+
+**GitHub**: `/install-github-app` → `@claude` in issues/PRs + automatic PR review
 
 ---
 

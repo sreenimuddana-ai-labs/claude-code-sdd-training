@@ -17,7 +17,8 @@
 ## Keys
 `Shift+Tab` cycle permission modes (manual → accept edits → plan → auto) · `Esc` interrupt ·
 `Esc Esc` rewind · `@file` reference a file or subagent · `!cmd` run a shell command yourself ·
-`Ctrl+R` history search
+`Ctrl+R` history search · `Ctrl+V` paste screenshot · `Ctrl+G` edit prompt/plan in your editor ·
+`ultrathink` in a prompt = deeper reasoning for that turn
 
 ## Commands
 | | |
@@ -37,6 +38,8 @@
 | `claude --from-pr <n>` | sessions linked to a PR |
 | `/btw <q>` | side question |
 | `/doctor` | diagnose setup, oversized CLAUDE.md |
+| `/plugin install x@mkt` · `/plugin marketplace add org/repo` | plugins |
+| `/install-github-app` | `@claude` in GitHub issues/PRs + PR review |
 | `/usage` | cost and limits |
 | `claude -p "…"` | headless / scripts / CI |
 

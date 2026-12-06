@@ -17,6 +17,9 @@ Claude is read last.
 - Create one with **`/init`**: Claude scans the repo and drafts it. Then *edit it down*.
 - Edit with **`/memory`**, or just tell Claude "add to CLAUDE.md that we use `./mvnw`, not `mvn`".
 - Import other files with `@path/to/file.md` (e.g. `@docs/architecture.md`).
+- **AGENTS.md**: if the repo already has one (for other coding agents), Claude Code reads it when
+  there's no CLAUDE.md. Once you add a CLAUDE.md, put `@AGENTS.md` at its top instead of duplicating it.
+- In prompts too: `How does order pricing work? @src/main/java/com/acme/orders/pricing`
 - Keep it **under ~200 lines**. Every line costs context on every request.
 - **Auto memory**: Claude can also keep its own notes across sessions (toggle in `/memory`).
 
@@ -75,6 +78,18 @@ cousin of spec-driven development.
 Every file edit is snapshotted. **`Esc` `Esc`** (on an empty prompt) or **`/rewind`** to roll
 back code, conversation, or both. Checkpoints are *not* git: they don't undo shell side effects
 (a dependency install, a migration you ran against a DB, a deployment, a push). Commit early anyway.
+
+## Steering a session
+
+| Situation | Do |
+|---|---|
+| Claude is heading the wrong way | **`Esc`**, then redirect to a smaller, more specific task |
+| It keeps making the same mistake | **`Esc`**, then `/memory` (or "save that rule to CLAUDE.md"), then continue |
+| Go back to an earlier point, dropping a dead-end debugging detour | **`Esc Esc`** / `/rewind` |
+| Precise UI or error-screen problem | Paste a **screenshot** (`Ctrl+V`; `Cmd+V` in iTerm2; `Alt+V` on Windows) |
+| Want to edit the plan or a long prompt properly | **`Ctrl+G`** opens it in your editor |
+| Hard bug or tricky design | Raise `/effort`, or put **`ultrathink`** in one prompt for deeper reasoning on that turn only |
+| Reopen an earlier conversation | `/resume` |
 
 ## Context hygiene
 

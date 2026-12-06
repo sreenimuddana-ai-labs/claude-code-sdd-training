@@ -173,7 +173,18 @@ hook won't let Claude finish while the module fails to compile.
 
 **Fallback:** if `jq` is missing, show the scripts and settings and explain; install `jq` later.
 
-### A9. Wrap Part A (30 s)
+### A9. Optional: package it as a plugin (1 min, only if ahead of time)
+
+Show [`examples/team-java-plugin/`](examples/team-java-plugin/): the same skills, agents and hooks,
+plus a `plugin.json` and `hooks/hooks.json`. Then:
+```bash
+$ claude --plugin-dir KIT/examples/team-java-plugin
+> /skills          # skills now appear as /team-java:…
+```
+**Point out:** "read before you install": a plugin's hooks run with your privileges on every
+matching tool call, and they stack with your own hooks.
+
+### A10. Wrap Part A (30 s)
 
 ```bash
 $ git status --short

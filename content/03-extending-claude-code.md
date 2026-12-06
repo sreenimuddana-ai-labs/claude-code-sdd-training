@@ -120,7 +120,9 @@ claude mcp list        # or /mcp inside a session
 
 - Scopes: local (you), project (`.mcp.json`, committed), user.
 - Ideas for us: Jira/Confluence (read the ticket → write the spec), a read-only DB, GitHub, a
-  browser (Playwright) for UI checks.
+  browser for UI or Swagger-UI checks. Example (stdio): `claude mcp add playwright -- npx @playwright/mcp@latest`.
+- Pre-approve a trusted server's tools in `.claude/settings.local.json`: `"allow": ["mcp__playwright"]`
+  (note the double underscore).
 - **Pair with a skill**: MCP gives the *ability*, a skill gives the *know-how* ("our Jira
   fields mean…").
 - Transports: **HTTP** (remote service) or **stdio** (a local process). Manage with `/mcp`.
@@ -131,10 +133,44 @@ claude mcp list        # or /mcp inside a session
 
 ## Plugins
 
-A plugin bundles skills + subagents + hooks + MCP servers into one installable, versioned unit.
-`/plugin` to browse marketplaces and install. Plugin skills are namespaced:
-`/team-java:add-rest-endpoint`. **Use when the second repo wants the same setup.** A natural
-next step after this session: a `team-java` plugin in an internal marketplace repo.
+A plugin bundles skills + subagents + hooks + MCP servers (plus LSP servers, monitors, themes)
+into one installable, versioned unit. **Use when the second repo or the second person wants the
+same setup**, instead of copy-pasting `.claude/` folders that drift apart.
+
+**Using plugins**
+```text
+/plugin                                        # browse the Discover tab, manage installed plugins
+/plugin install github@claude-plugins-official # install one by name@marketplace
+/plugin marketplace add your-org/claude-plugins  # add the team's private marketplace once
+```
+- **Read before you install.** A plugin runs code with *your* privileges, and its hooks fire on
+  every matching tool call. Check its hooks, agents and MCP servers in the details view first.
+  Listed in a marketplace ≠ trusted.
+- Components run **alongside** yours: hooks stack (both fire); skills/agents are namespaced
+  (`/team-java:add-rest-endpoint`) so they never clash.
+
+**Packaging your own** (no rewrite needed, just move files):
+```
+team-java/
+├── .claude-plugin/plugin.json   # {"name": "team-java", "version": "0.1.0", ...}; name is the only required field
+├── skills/<skill>/SKILL.md
+├── agents/<agent>.md
+├── hooks/hooks.json             # the "hooks" object moved out of settings.json
+└── .mcp.json
+```
+Test it with `claude --plugin-dir ./team-java`. When it works, remove the originals from
+`.claude/` and `settings.json`, or each hook runs twice. Version it like any dependency. See
+[`examples/team-java-plugin/`](../examples/team-java-plugin/).
+
+## Claude Code in GitHub (CI)
+
+`/install-github-app` installs the Claude GitHub App and can add GitHub Actions workflows:
+- **`@claude` mentions** in issues and PRs: Claude plans, makes the change and replies there.
+- **Automatic PR review** on every pull request.
+
+Customise the workflow with setup steps (e.g. `./mvnw -q -DskipTests install`), custom
+instructions, MCP config and an explicit list of allowed tools. In CI there's no one to approve
+prompts, so every tool must be allowed explicitly. The same CLAUDE.md and `.claude/` apply there.
 
 ---
 
