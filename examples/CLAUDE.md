@@ -14,14 +14,15 @@
 
 Always use `./mvnw`, never a global `mvn`. Before saying a task is done, run the narrowest
 test command that covers the change and show its output.
+<!-- A line like this is a request. The Stop hook in .claude/settings.json is what enforces a compiling build. -->
 
-## Architecture
-- Java <21>, Spring Boot <3.x>, <PostgreSQL> via Spring Data JPA, Flyway migrations.
-- Package by feature: `com.<company>.<service>.<feature>.{api,service,domain,persistence}`.
-- Layering: `api` (controllers, DTOs) → `service` (transactions, business rules) → `persistence` (repositories). Controllers never call repositories.
-- DTO ↔ entity mapping with MapStruct mappers in `api/mapper`.
-- Errors: throw domain exceptions; `GlobalExceptionHandler` (`@RestControllerAdvice`) maps them to RFC 7807 `ProblemDetail`.
-- Further reading: @docs/architecture.md   <!-- optional import -->
+## Decisions (not obvious from the code)
+<!-- Don't describe the package layout or tech stack: Claude reads pom.xml and the code itself. -->
+- Controllers never call repositories; transactions live in the service layer.
+- Throw the domain exceptions in `common/error` (e.g. `NotFoundException`); `GlobalExceptionHandler` maps them to `ProblemDetail`. Never return null or raw `ResponseStatusException`.
+- New code maps DTOs with MapStruct; `legacy/` still uses hand-written mappers: it's live, but don't copy its patterns.
+- Schema changes need a migration review from <team/person> before merge.
+- Further reading, only if needed: @docs/architecture.md   <!-- optional import; or @AGENTS.md if the repo has one -->
 
 ## Conventions
 - Constructor injection only (Lombok `@RequiredArgsConstructor` is fine); no field `@Autowired`.

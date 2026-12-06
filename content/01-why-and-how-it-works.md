@@ -72,12 +72,15 @@ lifecycle.
 > the rule never in context (step 1)? Was it lost in compaction (step 7)? Was it a guideline
 > the model chose to skip (step 2) when it should have been a hook (steps 3/4/6)?
 
-## The context window is the scarce resource
+## The context window
 
-- Everything above competes for the same window: CLAUDE.md, files read, test output.
+- Everything above shares one window: CLAUDE.md, files read, test output. Most current models have
+  a 1M-token window and compaction is automatic, so running out is rare. But every request re-sends
+  the whole conversation, so unrelated history still costs tokens and attention.
 - `/context` shows what's using space. `/compact <focus>` summarises on purpose; `/clear` starts fresh.
 - Skills load **on demand** (only the description is always present). Subagents run in a
-  **separate** window and return only a summary. That's why those features exist.
+  **separate** window and return only a summary: useful for parallel work, noisy output and
+  independent review.
 
 ## Where it runs
 
@@ -93,7 +96,8 @@ web (claude.ai/code) and headless (`claude -p "..."` for scripts/CI, GitHub Acti
 | Subagents added (`.claude/agents/`) | Long sessions filled the context with exploration noise; isolation keeps the main thread focused. |
 | Hooks added | Teams needed *guarantees* (format, block secrets) that instructions can't give. |
 | Plugins & marketplaces | Same skills/agents/hooks needed in many repos; plugins package and version them. |
-| Auto mode (classifier-reviewed actions) as a default permission mode | Fewer approval prompts without going to "skip all permissions". |
+| Auto mode (classifier-reviewed actions) became the starting mode in terminal & VS Code | Fewer approval prompts without going to "skip all permissions"; deny rules and hooks still hold. |
+| 1M-token context windows + automatic compaction | "Manage context aggressively" became "`/clear` between tasks"; subagents are for parallelism and fresh eyes, not survival. |
 
 ## Speaker notes
 

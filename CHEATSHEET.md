@@ -1,5 +1,16 @@
 # Claude Code cheat sheet (Spring Boot edition)
 
+## When a session goes wrong (official best practices)
+| Symptom | Fix |
+|---|---|
+| Built the wrong thing / rediscovers facts | Tell it what it can't see: specific prompt, CLAUDE.md, rules, skills, tools |
+| Said "done", wasn't | Give it a check to run; ask for the output |
+| Did a "never" / skipped an "always" | Enforce: hook, deny rule, `/sandbox` |
+| Too slow / costly / many prompts | Change a default: mode, `/effort`, `/model`; check `/usage` |
+
+Watch the first minute · `Esc` when it drifts · two failed corrections → `/clear` + better prompt ·
+"be ambitious" for the full version · "interview me, then write SPEC.md" when unsure.
+
 ## Which extension do I need?
 | I notice… | Use | Where |
 |---|---|---|
@@ -15,7 +26,7 @@
 *CLAUDE.md is a request. A hook is a guarantee.*
 
 ## Keys
-`Shift+Tab` cycle permission modes (manual → accept edits → plan → auto) · `Esc` interrupt ·
+`Shift+Tab` cycle permission modes (auto is the default; manual, accept edits, plan) · `Esc` interrupt ·
 `Esc Esc` rewind · `@file` reference a file or subagent · `!cmd` run a shell command yourself ·
 `Ctrl+R` history search · `Ctrl+V` paste screenshot · `Ctrl+G` edit prompt/plan in your editor ·
 `ultrathink` in a prompt = deeper reasoning for that turn
@@ -85,6 +96,13 @@ Spec Kit: `/speckit-specify` `/speckit-clarify` `/speckit-plan` `/speckit-tasks`
 Check for: unrequested changes · weakened/skipped tests · new dependencies · hard-coded values.
 `/code-review` (fresh context) → triage **Fix now / Ask why / Leave it** → "fix it, run the tests, show me the output".
 `/compact` = same feature, `/clear` = new feature.
+
+## Before an unattended run
+Done looks like? · Can it check itself? · What may it touch? · What stops it (`--max-turns`, `--max-budget-usd`)? · Who signs off?
+
+## Stop doing
+ALL-CAPS IMPORTANT (→ hook) · "think hard" (→ `/effort`, `ultrathink`) · "keep going" (→ a check / `/goal`) ·
+subagents for a "better answer" (→ fresh-eyes review only) · describing your package layout in CLAUDE.md.
 
 ## Habits
 Explore → plan → code → verify → commit · plan before multi-file changes · give it a test command and ask for the output · `/clear` between

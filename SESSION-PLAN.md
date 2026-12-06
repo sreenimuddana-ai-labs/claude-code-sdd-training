@@ -21,11 +21,13 @@ subagents vs hooks vs MCP.
 | 0:24 | 16 | **Live demo 1: our repo** — `/init` → CLAUDE.md, a rule, plan mode, create a skill, run a subagent, review the diff, add a hook | Live | [DEMO-RUNBOOK Part A](DEMO-RUNBOOK.md#part-a), slides 26–27 |
 | 0:40 | 5 | **Spec-driven development** — what, why, the 4 artifacts, where humans review | Talk | [content/05](content/05-spec-driven-development.md), slides 28–32 |
 | 0:45 | 10 | **Live demo 2: SDD on the same repo** — spec → plan → tasks → implement one task → review against spec | Live | [DEMO-RUNBOOK Part B](DEMO-RUNBOOK.md#part-b), slide 33 |
-| 0:55 | 5 | **Best practices recap + Q&A** | Talk | [content/04](content/04-best-practices.md), slides 34–37 |
+| 0:55 | 5 | **Best practices recap + Q&A**: the four reasons a session goes wrong, "Claude decides vs Claude Code enforces", what you can stop doing | Talk | [content/04](content/04-best-practices.md), slides 34–43 (show 35, 37, 40, 41; 36, 38, 39 are backup for Q&A) |
 
 **If you run long:** skip the review triage (A7) or the hook demo (A8) and show `examples/.claude/settings.json` instead;
 in Part B, show the pre-written `examples/specs/001-order-search/` and only run `/speckit-tasks` or
 the implement step live.
+
+**Backup slides** 36, 38, 39 (specific prompts, steering & defaults, unattended runs) are there for questions; skip them by default.
 
 **If you run short:** run `/code-review` on the demo diff, or show `/context` before and after a
 subagent to prove the context isolation point.

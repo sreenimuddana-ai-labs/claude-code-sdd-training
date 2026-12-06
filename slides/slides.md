@@ -104,10 +104,12 @@ Java analogy: model = business logic · harness = Spring container (DI of contex
 
 ---
 
-## The context window is the scarce resource
+## The context window
 
-- Everything competes for it: CLAUDE.md, files read, test output
-- `/context` to inspect · `/compact` · `/clear`
+- One window for everything: CLAUDE.md, files read, test output
+- 1M tokens on most current models + automatic compaction → running out is rare
+- But every turn re-sends it all: `/clear` between tasks = better answers, lower cost
+- `/context` to inspect · `/compact <focus>` · `/clear`
 - **Skills** = load on demand · **Subagents** = separate window, summary back
 - Runs in: terminal · VS Code / JetBrains · desktop · web · `claude -p` (CI)
 
@@ -139,13 +141,13 @@ Java analogy: model = business logic · harness = Spring container (DI of contex
 ## Commands
 - One test: `./mvnw -q test -Dtest=OrderServiceTest#rejectsUnknownStatus`
 - IT tests need Docker: `./mvnw -q verify -Pintegration`
-## Architecture
-- Package by feature: <feature>.{api,service,persistence}. Controllers never call repositories.
-## Conventions
-- Constructor injection; request DTOs are validated records; MapStruct mappers
+## Decisions (not obvious from the code)
+- Controllers never call repositories. Throw `NotFoundException` & co, never return null.
+- `legacy/` is live but don't copy its patterns.
 ## Gotchas
 - Flyway migrations on main are immutable. `generated/` comes from the OpenAPI spec.
 ```
+Test each line: *could Claude find it in the code, and would it look?* Both yes → delete it.
 
 ---
 
@@ -169,13 +171,13 @@ Loads **only** when Claude touches matching files → CLAUDE.md stays small.
 
 | Mode | No prompt for | Use when |
 |---|---|---|
-| Manual | reads | unfamiliar / sensitive |
+| **Auto** (default in terminal & VS Code) | most actions; classifier blocks risky ones | everyday work with a check to run |
+| Manual | reads | unfamiliar / sensitive / step-by-step demos |
 | Accept edits | file edits | you're watching diffs |
 | **Plan** | nothing: read-only, proposes a plan | before multi-file changes |
-| Auto | most actions; classifier blocks risky ones | longer trusted tasks with a check |
 
-Rules in `.claude/settings.json`:
-`allow: ["Bash(./mvnw -q test *)"]` · `deny: ["Read(./.env)", "Bash(git push *)"]`
+Rules in `.claude/settings.json`: `allow: ["Bash(./mvnw -q test *)"]` · `ask: ["Bash(git push *)"]` · `deny: ["Read(./.env)"]`
+**deny holds in every mode.** Auto mode is a judgment, not a rule. `/sandbox` for OS-level limits.
 
 ---
 
@@ -265,7 +267,8 @@ You are a senior Spring Boot reviewer. You did not write this code…
 ```
 
 - **Own context window** → reads 40 files, returns 10 lines
-- Parallel · least privilege · cheaper models · fresh eyes
+- Good for: parallel work · noisy output · **fresh-eyes review** · least privilege · `model: haiku` for simple jobs
+- Not for: a smarter answer (same model, same task). They cost tokens.
 - Built-ins: **Explore**, **Plan**, general-purpose · `@code-reviewer` to call one
 
 ---
@@ -419,16 +422,93 @@ spec → clarify → plan → tasks → implement T001 → review against spec
 
 ---
 
+## When a session goes wrong, it's one of four things
+
+| Symptom | Fix |
+|---|---|
+| Built the wrong thing / rediscovers the same fact | **Tell Claude what it can't see** |
+| Said "done", wasn't | **Give it a check to run** |
+| Did a never / skipped an always | **Enforce it**: hook, deny rule, sandbox |
+| Right, but too slow / costly / many prompts | **Change a default**: mode, effort, model (`/usage` first) |
+
+<span class="small">Source: code.claude.com/docs/en/best-practices. The defaults are good; set up only what Claude can't see.</span>
+
+---
+
+## Tell Claude what it can't see
+
+| Instead of | Try |
+|---|---|
+| "fix the order search bug" | "`GET /api/orders?status=PAID` returns cancelled orders. Look at `OrderSpecifications`, write a failing `@DataJpaTest`, then fix it" |
+| "add an export endpoint" | "follow `CustomerExportController`, CSV for orders, streamed, max 50k rows. No new libraries" |
+
+- Hand it over: `@file` · screenshot · `./mvnw test 2>&1 | claude -p "why?"`
+- **"be ambitious"** when you want edge cases & follow-ons, not the minimum
+- Unsure? **"Interview me until you could write the spec, then write SPEC.md"** → fresh session builds it
+- Tools: CLIs first (`gh`, `aws`), MCP for the rest, a **Java LSP plugin** for navigation
+
+---
+
+## Claude decides vs Claude Code enforces
+
+| | Claude decides | Claude Code enforces |
+|---|---|---|
+| What to do | prompt, CLAUDE.md, skills | hooks |
+| What it can touch | auto-mode classifier | **deny rules**, sandbox, managed settings |
+| When it's done | "show me the output", `/goal`, `/code-review` | tests, **`Stop` hook**, CI |
+| How much it spends | effort | `--max-turns`, `--max-budget-usd` |
+| Last word | Claude's summary | branch protection, **a human merge** |
+
+Adding IMPORTANT to a line again? It belongs in a hook. Forty hooks? Most are preferences.
+
+---
+
+## Steer, and change defaults
+
+- **Watch the first minute.** `Esc` the moment it drifts.
+- **Two failed corrections → `/clear` + a better prompt**, not a third correction
+- `Esc Esc` makes the bold attempt cheap (but Bash-changed files aren't restored)
+- `/effort high` for bugs in code you didn't write, flaky tests, schema changes · `low` for quick back-and-forth · `ultrathink` for one turn
+- Opus for most coding · Sonnet cheaper on routine · Haiku for simple subagents
+- `/rename order-search` → `claude --resume order-search` tomorrow
+
+---
+
+## Before you let it run unattended
+
+1. Does it know what **done** looks like? (spec, goal, failing test)
+2. Can it **check** its own work? (tests, `Stop` hook, review)
+3. What may it **touch**? (permissions, `dontAsk`, sandbox, worktree, one branch)
+4. What **stops** it? (`--max-turns`, `--max-budget-usd`)
+5. Where does the result go, and **who signs off**? (PR + human merge)
+
+`claude -p` in CI · `/loop` · `/schedule` · `claude -w` worktrees · `/batch` for big mechanical changes
+
+---
+
+## What you can stop doing
+
+| Old advice | Now |
+|---|---|
+| Manage context aggressively | 1M window + auto-compaction; just `/clear` between tasks |
+| IMPORTANT / ALL CAPS | Plain lines work; must-hold → hook |
+| Subagents to protect context / for better answers | Use them for parallelism, noisy output, fresh-eyes review |
+| "think hard", "be thorough" | `/effort` (or `ultrathink` for one turn) |
+| "keep going, don't be lazy" | Give it a check; `/goal` or `Stop` hook unattended |
+| Describe architecture in CLAUDE.md | Claude reads the repo; write only what isn't there |
+
+---
+
 ## Ten habits
 
 1. Explore → **plan** → code → verify → **commit**; success criteria up front
 2. Give it a **check to run**; ask for the output as evidence
-3. Be specific: name the class, the example to copy, what "done" means
-4. CLAUDE.md short and true; "save that fix to CLAUDE.md" when it errs twice
-5. Guidelines in CLAUDE.md, **guarantees in hooks**
-6. `/compact` same feature · `/clear` new feature · subagents for exploration · disable unused MCP
+3. Be specific: the class, the example to copy, what "done" means; "be ambitious" when you mean it
+4. CLAUDE.md = only what it can't find; "save that fix to CLAUDE.md" when it errs twice
+5. Guidelines in CLAUDE.md, **guarantees in hooks & deny rules**
+6. `/clear` between tasks; two failed corrections → `/clear` + better prompt
 7. **Interrupt early** (`Esc`), rewind (`Esc Esc`)
-8. Fresh-eyes review: `/code-review` or a reviewer subagent, against the spec, skip style
+8. Fresh-eyes review against the spec: `/code-review` or a read-only subagent; skip style
 9. Third repeat → skill; second repo → plugin; commit `.claude/`
 10. **You own the merge.** Normal PR review & CI still apply
 

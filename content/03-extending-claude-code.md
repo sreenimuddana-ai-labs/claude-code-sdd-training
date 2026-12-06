@@ -66,11 +66,15 @@ You are a senior Spring Boot reviewer. Review only the current diff…
   versions (≤ v2.1.197) have an interactive `/agents` → *Create new agent* wizard (scope, purpose, tools, color).
 - **Invoke**: Claude delegates based on `description`, or you ask explicitly:
   "use the code-reviewer subagent on this diff", or `@code-reviewer`.
-- **Why**: context isolation (it reads 40 files, you get 10 lines back), parallelism (3 subagents
-  at once), least privilege (`tools: Read, Grep`), cheaper model (`model: haiku`) for grunt work.
+- **Why**: parallelism (3 subagents at once), keeping noisy output out of your session (it reads 40
+  files or a full test run, you get 10 lines back), an **independent reviewer** that never saw your
+  reasoning, least privilege (`tools: Read, Grep, Glob`, enforced by the harness), cheaper model
+  (`model: haiku`) for simple jobs.
+- **Not** for a smarter answer: same model, same task, same answer. They cost tokens, and a fresh one
+  re-gathers context, so it can even be slower.
 - **Options**: `skills` (preload skills), `isolation: worktree` (own git worktree), `memory`
   (persistent notes), `permissionMode`, `maxTurns`, `hooks`.
-- **Cost**: each subagent re-reads what it needs, so it costs tokens. Use for genuinely separable work.
+- `/usage` shows what share of your usage each subagent type takes.
 - For bigger fan-outs, Claude Code can also run **dynamic workflows** (a script that orchestrates
   many subagents) and **agent teams**. Mention, don't demo.
 
@@ -102,6 +106,8 @@ Your command (or HTTP call, prompt, MCP tool) run by the harness at a lifecycle 
 - Older Claude Code versions also had a `MultiEdit` tool; if you're on one, match `Edit|MultiEdit|Write`.
 - Common events: `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop`,
   `SubagentStop`, `Notification`, `PreCompact`.
+- `command`, `http`, `mcp_tool` hooks are deterministic; `prompt`/`agent` hooks ask another model, so they're not.
+  `onFailure: "block"` also blocks when the hook itself crashes (e.g. a secrets scanner).
 - Spring Boot ideas: block edits to `src/main/resources/db/migration/` for merged migrations,
   block `application-prod.yml`, run Spotless / google-java-format after edits, `Stop` hook that
   runs `./mvnw -q compile` so Claude can't finish with a broken build, desktop notification when

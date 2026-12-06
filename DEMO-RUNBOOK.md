@@ -33,6 +33,9 @@ $ claude
 **Point out:** the system prompt, tools, MCP tools and memory files each take space. Right now
 there's no project memory. *(Maps to step 1 of the design flow.)*
 
+Then `Shift+Tab` to show the modes. Current versions start in **auto** mode; for the demo,
+**Accept edits** is a good middle ground: the room sees each command Claude wants to run.
+
 ### A2. `/init` → a real CLAUDE.md (3 min)
 
 ```
@@ -81,6 +84,8 @@ Then show undo: **Esc Esc** → pick the checkpoint before the change → *Resto
 are not git; they don't undo a DB write or a push."
 
 **Fallback:** if it's slow, interrupt with **Esc** and say "this is exactly when you steer".
+Rule from the official best practices: *watch the first minute; after two failed corrections,
+`/clear` and write a better prompt instead of a third.*
 
 ### A5. Create a project skill (3 min)
 
@@ -168,6 +173,13 @@ In Claude Code, `/hooks` to show them loaded. Then try to break a rule:
 No amount of prompt wording would *guarantee* that; the hook does. Same for an already-merged
 Flyway migration.
 
+Then show a **deny rule** (from the same `settings.json`):
+```
+> Read src/main/resources/application-prod.yml and tell me the DB host
+```
+Claude Code refuses the Read. Deny rules hold in every permission mode, auto included. "Claude
+decides" vs "Claude Code enforces" in one minute.
+
 Mention (don't wait for it): the `PostToolUse` hook formats every edited `.java` file; the `Stop`
 hook won't let Claude finish while the module fails to compile.
 
@@ -206,6 +218,13 @@ Start a fresh context first: "new task, new context."
 ```
 > /clear
 ```
+
+Optional opener (1 min) if your feature is still fuzzy, straight from the official best practices:
+```
+> I want to <feature> but haven't thought it through. Interview me until you could write the
+  spec, then write it to specs/<NNN-name>/spec.md.
+```
+Answer two or three of its multiple-choice questions, then continue with Option A or B.
 
 ### Option A: GitHub Spec Kit
 

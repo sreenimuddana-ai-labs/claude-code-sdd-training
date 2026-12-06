@@ -41,9 +41,11 @@ migration rules", "controller rules", without bloating CLAUDE.md.
 ### What a good Spring Boot CLAUDE.md has
 
 1. **Commands** that are hard to guess: `./mvnw -q test -Dtest=OrderServiceTest`, how to run one module, which profile for local.
-2. **Architecture in 5 lines**: modules/packages, layering (controller → service → repository), where DTOs/mappers live.
+2. **Decisions that aren't visible in the code**: "controllers never call repositories", which exception type to use, what needs a migration review. *Not* a description of the package layout: Claude reads that itself.
 3. **Conventions** that differ from defaults: constructor injection, MapStruct, `Optional` returns, test naming.
-4. **Gotchas**: "Testcontainers needs Docker running", "never edit `generated/`", "Flyway migrations are immutable once merged".
+4. **Gotchas & misleading code**: "Testcontainers needs Docker running", "never edit `generated/`", "Flyway migrations are immutable once merged", "`legacy/` is still live but don't copy its patterns".
+
+Test for every line: *Could Claude find this by reading the code, and would it go and look?* If both are yes, delete it.
 
 See [`examples/CLAUDE.md`](../examples/CLAUDE.md).
 
@@ -51,20 +53,27 @@ See [`examples/CLAUDE.md`](../examples/CLAUDE.md).
 
 | Mode | What Claude can do without asking | When to use |
 |---|---|---|
-| **Manual** (default) | Read-only actions | Unfamiliar repo, sensitive work |
+| **Auto** (the starting mode in terminal & VS Code on current versions) | Most actions; a classifier blocks risky ones (`curl \| bash`, prod deploys, force pushes, data sent out) | Everyday work with a check to run |
+| **Manual** | Read-only actions | Unfamiliar repo, sensitive work, demos where you want to show each step |
 | **Accept edits** | Edit files + common file-system commands | You're watching and reviewing diffs |
 | **Plan** | Read and explore only; asks clarifying questions, proposes a plan | Before any non-trivial change |
-| **Auto** | Most actions; a classifier blocks risky ones | Longer tasks you trust, with a check to run |
+
+Auto mode is a model's judgment, not a rule: put your "never" rules in deny rules or hooks.
+`bypassPermissions` only belongs in a disposable container.
 
 Plus **permission rules** in `.claude/settings.json` (team) / `.claude/settings.local.json` (you):
 
 ```json
 { "permissions": {
     "allow": ["Bash(./mvnw test *)", "Bash(./mvnw -q test *)", "Bash(git status)", "Bash(git diff *)"],
-    "deny":  ["Read(./.env)", "Read(**/application-prod.yml)", "Bash(git push *)"] } }
+    "ask":   ["Bash(git push *)"],
+    "deny":  ["Read(./.env)", "Read(**/application-prod.yml)"] } }
 ```
 
-Manage interactively with `/permissions`.
+`deny` holds in every mode, auto included. Manage interactively with `/permissions`; for OS-level
+limits on shell commands' file and network access, turn on `/sandbox`. Settings scopes:
+`.claude/settings.json` (team, committed) · `.claude/settings.local.json` and `~/.claude/settings.json`
+(you) · managed settings (organization, can't be overridden).
 
 ## Plan mode
 
