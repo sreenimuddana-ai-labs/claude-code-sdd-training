@@ -1,6 +1,6 @@
 # Implementation plan: <Feature name>
 
-- **Spec:** ./spec.md
+- **Spec:** ./spec.md · **Research:** ./research.md (if present)
 
 ## Summary
 <2–3 sentences: the approach.>

@@ -19,3 +19,4 @@
 | Requirement | Tasks |
 |---|---|
 | FR-1 | T00x |
+| VT-01 / R-1 (from research.md, if any) | T00x |

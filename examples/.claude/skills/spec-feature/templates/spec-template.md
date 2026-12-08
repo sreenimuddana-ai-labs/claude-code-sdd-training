@@ -2,6 +2,7 @@
 
 - **Spec ID:** NNN-name
 - **Ticket:** <PROJ-123>
+- **Research:** <./research.md, if this spec started from one>
 - **Status:** Draft | Clarified | Approved
 
 ## Problem & goal

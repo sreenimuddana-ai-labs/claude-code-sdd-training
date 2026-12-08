@@ -63,6 +63,7 @@ argument-hint: "[METHOD] [path]"
 disable-model-invocation: true            # only I can run it (side effects)
 allowed-tools: Bash(./mvnw -q test *)     # pre-approved while active
 context: fork                             # run it in a subagent
+disallowed-tools: Edit                    # remove tools while active (allowed-tools only pre-approves)
 ---
 Body uses $ARGUMENTS, $0, $1 and !`shell command` for live data.
 ```
@@ -91,6 +92,7 @@ Events: `SessionStart` `UserPromptSubmit` `PreToolUse` `PostToolUse` `Stop` `Sub
 `spec.md` (what/why, testable FRs) → **review** → `plan.md` (how) → **review** → `tasks.md`
 (small, ordered, each with a verify command) → implement one task at a time → review the diff **against the spec**.
 Spec Kit: `/speckit-specify` `/speckit-clarify` `/speckit-plan` `/speckit-tasks` `/speckit-analyze` `/speckit-implement`.
+Investigation first? Run a read-only research skill (e.g. `/virtual-thread-audit` → `specs/NNN-*/research.md`), **review it**, `/clear`, then `/spec-feature … Use specs/NNN-*/research.md as input.` Skills don't chain themselves; you are the checkpoint.
 
 ## Reviewing Claude's diff
 Check for: unrequested changes · weakened/skipped tests · new dependencies · hard-coded values.

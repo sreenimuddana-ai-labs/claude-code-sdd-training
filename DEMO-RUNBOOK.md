@@ -283,6 +283,28 @@ Then implement one task:
 > Implement T001 from specs/<NNN-name>/tasks.md. Run its verify command, tick it [x], then stop.
 ```
 
+### Optional: research first, then spec (2 min, or as a take-home)
+
+For a change that is mostly *investigation*, such as moving to Java 21 virtual threads, start
+with a read-only research skill and feed its output into `/spec-feature`:
+```bash
+$ cp -r KIT/examples/.claude/skills/virtual-thread-audit .claude/skills/
+```
+```
+> /virtual-thread-audit
+```
+It searches in two passes (open discovery, then a checklist with `file:line` evidence), writes
+`specs/NNN-virtual-threads/research.md`, and **stops**. It never edits code: `Edit` is
+disabled and a skill hook blocks any write except `research.md`.
+Review the file, fix anything wrong, then:
+```
+> /clear
+> /spec-feature Migrate to virtual threads. Use specs/NNN-virtual-threads/research.md as input.
+```
+**Point out:** the skills don't chain themselves. The human review between research and spec
+is the checkpoint, and `research.md` is the hand-off, so a fresh session (or a colleague) can
+pick it up. `spec-feature` reuses that folder and maps every Blocker/Must-fix finding to a task.
+
 ### Close the loop: review against the spec (both options, 2 min)
 
 ```
