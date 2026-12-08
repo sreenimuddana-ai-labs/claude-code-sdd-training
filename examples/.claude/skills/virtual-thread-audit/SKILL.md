@@ -3,7 +3,7 @@ name: virtual-thread-audit
 description: Read-only audit of a Spring Boot service before moving from platform threads to Java 21 virtual threads. Finds every place the service manages concurrency, checks pinning risks and library compatibility, and writes specs/NNN-virtual-threads/research.md with file:line evidence. Use when asked to assess, audit or plan a virtual-thread migration.
 argument-hint: "[optional: module or path to focus on]"
 disable-model-invocation: true
-allowed-tools: Read Grep Glob Bash(./mvnw -q dependency:tree *) Bash(./mvnw dependency:tree *) Bash(./gradlew dependencies *) Bash(./gradlew -q dependencies *) Bash(git ls-files *) Bash(java -version)
+allowed-tools: Read Grep Glob Bash(./mvnw -q dependency:tree *) Bash(./mvnw dependency:tree *) Bash(./mvnw -q help:effective-pom *) Bash(git ls-files *) Bash(java -version)
 disallowed-tools: Edit NotebookEdit
 hooks:
   PreToolUse:
@@ -17,11 +17,11 @@ hooks:
 
 Focus: $ARGUMENTS
 
-Build files:
-!`ls pom.xml build.gradle build.gradle.kts settings.gradle* 2>/dev/null || echo "(no root build file found)"`
+Maven modules:
+!`ls pom.xml */pom.xml 2>/dev/null || echo "(no pom.xml found)"`
 
 Java and Spring Boot versions declared:
-!`grep -hE -m6 "<java.version>|<maven.compiler.release>|spring-boot-starter-parent|org.springframework.boot['\"]? version|languageVersion|sourceCompatibility" pom.xml build.gradle* 2>/dev/null || echo "(not found in root build file)"`
+!`grep -hE -A1 "<artifactId>spring-boot-(starter-parent|dependencies)</artifactId>|<java.version>|<maven.compiler.release>" pom.xml 2>/dev/null || echo "(not found in root pom.xml)"`
 
 Existing specs:
 !`ls specs 2>/dev/null || echo "(none yet)"`
@@ -44,7 +44,8 @@ catch the things a checklist would miss.
    and dependencies for anything that creates, pools, limits, blocks or hands off threads:
    executors, pools, locks, `synchronized`, `ThreadLocal`, `wait/notify`, semaphores, rate
    limiters, reactive types, native code.
-3. Get the resolved dependency tree (`./mvnw -q dependency:tree` or `./gradlew dependencies`)
+3. Get the resolved dependency tree (`./mvnw -q dependency:tree`; use
+   `./mvnw -q help:effective-pom` for versions managed by the Spring Boot parent/BOM)
    and list every **threading-sensitive library** with its resolved version: web server, JDBC
    driver, connection pool, HTTP clients, Redis/cache clients, messaging, resilience, tracing,
    logging, anything with native code.

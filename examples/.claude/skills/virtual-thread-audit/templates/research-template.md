@@ -2,7 +2,7 @@
 
 - **Spec folder:** specs/NNN-virtual-threads/
 - **Audited:** <date>, commit `<sha>` · **Focus:** <whole repo | module>
-- **Runtime:** Java <declared> (target <21 | 24+>) · Spring Boot <version> · Build: <Maven | Gradle>
+- **Runtime:** Java <declared> (target <21 | 24+>) · Spring Boot <version> · Build: Maven (<single | multi-module>)
 - **Web server:** <Tomcat | Jetty | Undertow | none> · **Verdict:** Ready | Ready with changes | Blocked
 
 ## Summary
